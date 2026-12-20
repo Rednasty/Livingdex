@@ -1,6 +1,8 @@
-const C="livingdex-4.1";
+const C="livingdex-4.2";
 const F=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("livingdex-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+// network first: always get the newest files when online, fall back to the saved copy offline
 self.addEventListener("fetch",e=>{ if(e.request.method!=="GET") return;
-  e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request))); });
+  e.respondWith(fetch(e.request,{cache:"no-cache"}).then(r=>{ if(r&&r.ok){const cp=r.clone(); caches.open(C).then(c=>c.put(e.request,cp));} return r; })
+    .catch(()=>caches.match(e.request,{ignoreSearch:true}))); });
